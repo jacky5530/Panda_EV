@@ -7,7 +7,7 @@ describe('AuthService', () => {
   const service = new AuthService(jwt);
 
   it('issues a verifiable JWT for the fake user', async () => {
-    const { access_token } = await service.login('intern', 'intern123');
+    const { access_token } = await service.login('intern', 'intern');
     await expect(jwt.verifyAsync(access_token)).resolves.toMatchObject({
       username: 'intern',
     });
@@ -20,7 +20,7 @@ describe('AuthService', () => {
   });
 
   it('rejects an unknown user with 401', async () => {
-    await expect(service.login('hacker', 'intern123')).rejects.toBeInstanceOf(
+    await expect(service.login('hacker', 'intern')).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
   });

@@ -14,7 +14,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Get a JWT (fake user: intern / intern123)' })
+  @ApiOperation({ summary: 'Get a JWT (fake user: intern / intern)' })
   @ApiUnauthorizedResponse({ description: 'Wrong username or password' })
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto.username, dto.password);

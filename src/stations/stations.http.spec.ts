@@ -47,7 +47,7 @@ describe('Stations HTTP', () => {
     await app.init();
     const res = await http()
       .post('/auth/login')
-      .send({ username: 'intern', password: 'intern123' });
+      .send({ username: 'intern', password: 'intern' });
     token = (res.body as { access_token: string }).access_token;
   });
 

@@ -6,7 +6,7 @@ import { timingSafeEqual } from 'crypto';
 const FAKE_USER = {
   id: 'fake-user-1',
   username: 'intern',
-  password: 'intern123',
+  password: 'intern',
 };
 
 function safeEqual(a: string, b: string): boolean {
