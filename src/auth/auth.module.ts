@@ -3,13 +3,14 @@ import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { getJwtSecret } from './jwt-secret';
 
 @Module({
   imports: [
     JwtModule.registerAsync({
+      // Throws (and the app fails to start) if JWT_SECRET is missing.
       useFactory: () => ({
-        // Fake dev fallback so Swagger works out of the box. Set JWT_SECRET in .env.
-        secret: process.env.JWT_SECRET ?? 'dev-only-fake-secret',
+        secret: getJwtSecret(),
         signOptions: { expiresIn: '1h' },
       }),
     }),

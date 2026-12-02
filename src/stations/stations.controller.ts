@@ -13,6 +13,7 @@ import {
 import {
   ApiBearerAuth,
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOperation,
@@ -76,6 +77,7 @@ export class StationsController {
   @ApiBadRequestResponse({ description: 'id is not a UUID' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid token' })
   @ApiNotFoundResponse({ description: 'Station not found' })
+  @ApiConflictResponse({ description: 'Station still has connectors' })
   remove(@Param('id', ParseUUIDPipe) id: string) {
     return this.stations.remove(id);
   }

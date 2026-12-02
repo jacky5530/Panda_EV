@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StationsService } from './stations.service';
 
@@ -80,15 +80,38 @@ describe('StationsService', () => {
     await expect(service.update(ID, { name: 'x' })).rejects.toBe(boom);
   });
 
-  it('remove deletes the station', async () => {
+  it('remove deletes a station that has no connectors', async () => {
     const { station, service } = setup();
+    station.findUnique.mockResolvedValue({ _count: { connectors: 0 } });
     station.delete.mockResolvedValue(row());
     await expect(service.remove(ID)).resolves.toBeUndefined();
     expect(station.delete).toHaveBeenCalledWith({ where: { id: ID } });
   });
 
-  it('remove maps Prisma P2025 to NotFoundException', async () => {
+  it('remove throws NotFoundException when the station does not exist', async () => {
     const { station, service } = setup();
+    station.findUnique.mockResolvedValue(null);
+    await expect(service.remove(ID)).rejects.toBeInstanceOf(NotFoundException);
+    expect(station.delete).not.toHaveBeenCalled();
+  });
+
+  it('remove throws ConflictException (409) while connectors exist', async () => {
+    const { station, service } = setup();
+    station.findUnique.mockResolvedValue({ _count: { connectors: 2 } });
+    await expect(service.remove(ID)).rejects.toBeInstanceOf(ConflictException);
+    expect(station.delete).not.toHaveBeenCalled();
+  });
+
+  it('remove maps a foreign-key error (P2003) to 409 too', async () => {
+    const { station, service } = setup();
+    station.findUnique.mockResolvedValue({ _count: { connectors: 0 } });
+    station.delete.mockRejectedValue({ code: 'P2003' });
+    await expect(service.remove(ID)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('remove maps Prisma P2025 (deleted meanwhile) to NotFoundException', async () => {
+    const { station, service } = setup();
+    station.findUnique.mockResolvedValue({ _count: { connectors: 0 } });
     station.delete.mockRejectedValue({ code: 'P2025' });
     await expect(service.remove(ID)).rejects.toBeInstanceOf(NotFoundException);
   });

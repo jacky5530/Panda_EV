@@ -32,6 +32,7 @@ describe('Stations HTTP', () => {
   };
 
   beforeAll(async () => {
+    process.env.JWT_SECRET = 'test-secret'; // the app has no default secret
     const moduleRef = await Test.createTestingModule({
       imports: [AuthModule],
       controllers: [StationsController],
@@ -129,10 +130,16 @@ describe('Stations HTTP', () => {
       .expect(400);
   });
 
-  it('DELETE → 204, 404 when missing', async () => {
+  it('DELETE → 204, 404 when missing, 409 while connectors exist', async () => {
+    station.findUnique.mockResolvedValueOnce({ _count: { connectors: 0 } });
     station.delete.mockResolvedValueOnce(row);
     await http().delete(`/stations/${ID}`).set(auth()).expect(204);
-    station.delete.mockRejectedValueOnce({ code: 'P2025' });
+
+    station.findUnique.mockResolvedValueOnce(null);
     await http().delete(`/stations/${ID}`).set(auth()).expect(404);
+
+    station.findUnique.mockResolvedValueOnce({ _count: { connectors: 3 } });
+    await http().delete(`/stations/${ID}`).set(auth()).expect(409);
+    expect(station.delete).toHaveBeenCalledTimes(1);
   });
 });
