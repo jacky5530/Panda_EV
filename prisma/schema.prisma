@@ -1,7 +1,7 @@
 // Panda EV — intern practice database (fake data only).
 //
-// Week 3 task: add Wallet and WalletTransaction (see README). Week 4: add
-// ChargingSession. Station and Connector are given as examples.
+// Week 3: Wallet and WalletTransaction (money is whole LAK, never Float).
+// Week 4 task: add ChargingSession. Station and Connector are given as examples.
 
 generator client {
   provider = "prisma-client"
@@ -39,8 +39,42 @@ model Connector {
   number     Int // 1 or 2
   maxPowerKw Int             @map("max_power_kw")
   status     ConnectorStatus @default(AVAILABLE)
-  station    Station         @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  station    Station         @relation(fields: [stationId], references: [id], onDelete: Restrict)
 
   @@unique([chargerId, number])
   @@map("connectors")
+}
+
+/// One wallet per user. Money is stored as whole kip (LAK) in an Int.
+/// The database also enforces balance >= 0 with a CHECK constraint
+/// (added by hand in the wallet migration).
+model Wallet {
+  id           String              @id @default(uuid()) @db.Uuid
+  userId       String              @unique @map("user_id") @db.VarChar(100)
+  balance      Int                 @default(0)
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  transactions WalletTransaction[]
+
+  @@map("wallets")
+}
+
+enum WalletTransactionType {
+  TOPUP
+  CHARGE
+}
+
+/// Append-only ledger: every balance change leaves exactly one row here.
+model WalletTransaction {
+  id           String                @id @default(uuid()) @db.Uuid
+  walletId     String                @map("wallet_id") @db.Uuid
+  type         WalletTransactionType
+  amount       Int // always > 0 (CHECK constraint in the migration)
+  balanceAfter Int                   @map("balance_after")
+  referenceId  String                @unique @map("reference_id") @db.VarChar(100)
+  createdAt    DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  wallet       Wallet                @relation(fields: [walletId], references: [id], onDelete: Restrict)
+
+  @@index([walletId, createdAt])
+  @@map("wallet_transactions")
 }
